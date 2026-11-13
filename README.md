@@ -164,7 +164,7 @@ Build again, using whatever options you need as explained in the document.
 # Building and flashing with bootloader
 ```
 $ west build -p --sysbuild
-$ west flash --erase
+$ west flash
 ```
 This will build two binaries: one for the bootloader, and one for the application.
 The flashing step will be done automatically in two parts to flash these two binaries.
