@@ -13,8 +13,8 @@
 #include <canopennode.h>
 #endif
 #include <CO_OD.h>
-#include <version.h>
-#include <app_version.h>
+#include <zephyr/version.h>
+#include <zephyr/app_version.h>
 #include <unistd.h>
 #include <math.h>
 
