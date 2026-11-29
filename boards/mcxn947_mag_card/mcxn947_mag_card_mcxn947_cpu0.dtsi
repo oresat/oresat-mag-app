@@ -99,6 +99,7 @@
 	status = "okay";
 	scl-gpios = <&gpio0 16 0>;
 	sda-gpios = <&gpio0 17 0>;
+	recover-bus-on-init;
 
 	rm3100a: rm3100@20 {
 			compatible = "pni,rm3100";
@@ -295,7 +296,7 @@
 	status = "okay";
 
 	voltage-ref = < 0x0 >;
-   power-level = < 0x01 >;
+	power-level = < 0x01 >;
 
 	lpadc0_0: channel@0 { /* Z */
 		reg = <0>;
@@ -331,7 +332,7 @@
 	status = "okay";
 
 	voltage-ref = < 0x0 >;
-   power-level = < 0x01 >;
+	power-level = < 0x01 >;
 
 	lpadc1_0: channel@0 { /* X */
 		reg = <0>;
