@@ -127,7 +127,7 @@ static const struct device *check_rm3100_sensor(const struct device *rm3100_dev)
 
 // RTIO_DEFINE_WITH_MEMPOOL(ez_io, SQ_SZ, CQ_SZ, N, SAMPLE_SIZE, 4);
 
-SENSOR_DT_READ_IODEV(iodev, DT_COMPAT_GET_ANY_STATUS_OKAY(pni_rm3100),
+SENSOR_DT_READ_IODEV(iodev, MAG0_NODE,
 		{SENSOR_CHAN_MAGN_X, 0},
 		{SENSOR_CHAN_MAGN_Y, 0},
 		{SENSOR_CHAN_MAGN_Z, 0},
@@ -135,7 +135,7 @@ SENSOR_DT_READ_IODEV(iodev, DT_COMPAT_GET_ANY_STATUS_OKAY(pni_rm3100),
 
 RTIO_DEFINE(ctx, 1, 1);
 
-SENSOR_DT_READ_IODEV(iodev_b, DT_ALIAS(mag1),
+SENSOR_DT_READ_IODEV(iodev_b, MAG1_NODE,
 		{SENSOR_CHAN_MAGN_X, 0},
 		{SENSOR_CHAN_MAGN_Y, 0},
 		{SENSOR_CHAN_MAGN_Z, 0},
@@ -178,6 +178,7 @@ int init_mag(void)
 	// we power up the mags before trying to talk to them. The init function for
 	// this sensor tries to read the revision ID register, which it obviously
 	// cannot do if the device is powered off.
+	LOG_DBG("Initializing mag instance 'a': %s", rm3100a_dev->name);
 	ret = device_init(rm3100a_dev);
 	if (ret < 0) {
 		LOG_ERR("Error initializing rm3100a device driver: %d", ret);
@@ -191,6 +192,7 @@ int init_mag(void)
 	}
 
 #if (NUM_MAGS > 1)
+	LOG_DBG("Initializing mag instance 'b': %s", rm3100b_dev->name);
 	ret = device_init(rm3100b_dev);
 	if (ret < 0) {
 		LOG_ERR("Error initializing rm3100b device driver: %d", ret);
@@ -204,6 +206,12 @@ int init_mag(void)
 	ret = 0; // run without it
 #endif
 
+	if (mag_0_good || mag_1_good) {
+		if (!mag_0_good || !mag_1_good) {
+			LOG_WRN("At least one magnetometer is not working");
+		}
+		ret = 0;
+	}
 	return ret;
 }
 
@@ -282,6 +290,10 @@ static void handle_mag(void *p1, void *p2, void *p3)
 			LOG_DBG("Decoding mag 0 into plus Z mag 1");
 			decoder->decode(buf, (struct sensor_chan_spec) {SENSOR_CHAN_MAGN_XYZ, 0},
 											&mag_fit, 1, &mag_data[EC_MAG_0_PZ_1]);
+			LOG_DBG("mag 0 +Z #1: (%d, %d, %d)",
+					mag_data[EC_MAG_0_PZ_1].readings[0].x,
+					mag_data[EC_MAG_0_PZ_1].readings[0].y,
+					mag_data[EC_MAG_0_PZ_1].readings[0].z);
 		}
 
 //------------------------------------------------------
@@ -310,6 +322,10 @@ static void handle_mag(void *p1, void *p2, void *p3)
 			LOG_DBG("Decoding mag 1 into plus Z mag 2");
 			decoder_b->decode(buf_b, (struct sensor_chan_spec) {SENSOR_CHAN_MAGN_XYZ, 0},
 											&mag_fit_b, 1, &mag_data[EC_MAG_1_PZ_2]);
+			LOG_DBG("mag 1 +Z #2: (%d, %d, %d)",
+					mag_data[EC_MAG_1_PZ_2].readings[0].x,
+					mag_data[EC_MAG_1_PZ_2].readings[0].y,
+					mag_data[EC_MAG_1_PZ_2].readings[0].z);
 		}
 #endif
 
