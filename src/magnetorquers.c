@@ -89,7 +89,7 @@ static const float Kff[] = {
 static const float Kp[] = {
 	0.95,
 	0.95,
-	0.95
+	0.3
 };
 
 // integral constants per axis
