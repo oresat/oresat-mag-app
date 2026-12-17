@@ -180,20 +180,15 @@ bool get_can_fault(void)
 bool check_magnetorquer_fault(void)
 {
 	bool fault;
-	static int print_count = 0;
+	int64_t t_now = k_uptime_get();
+	static int64_t t_last = 0;
 
 	fault = gpio_pin_get_dt(&n_mt_en_fault);
 	if (!fault) {
-		if (print_count < 10) {
+		if ((t_now - t_last) > 5000) {
 			LOG_WRN("Fault on magnetorquer driver(s)!");
-			print_count++;
+			t_last = t_now;
 		}
-
-		// TODO: ask Andrew if this is ok to do. It wasn't in the old code.
-		// LOG_INF("Resetting magnetorquer drivers.");
-		// (void)reset_magnetorquer();
-	} else {
-		print_count = 0;
 	}
 	return !fault;
 }
