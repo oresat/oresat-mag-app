@@ -112,14 +112,14 @@
 	};
 	rm3100b: rm3100@21 {
 			compatible = "pni,rm3100";
-			reg = <0x22>;
+			reg = <0x21>;
 			odr = <RM3100_DT_ODR_300>;
 			status = "okay";
 			zephyr,deferred-init;
 	};
 	rm3100c: rm3100@22 {
 			compatible = "pni,rm3100";
-			reg = <0x21>;
+			reg = <0x22>;
 			odr = <RM3100_DT_ODR_300>;
 			status = "okay";
 			zephyr,deferred-init;
