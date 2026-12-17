@@ -84,7 +84,7 @@
 		dac-channel-id = <0>;
 		dac-resolution = <12>;
 		status = "okay";
-		r58-ohms = <237>; /* DAC output voltage divider numerator; denominator is 1K */
+		r58-ohms = <23700>; /* DAC output voltage divider numerator; denominator is 1K */
 	};
 };
 
