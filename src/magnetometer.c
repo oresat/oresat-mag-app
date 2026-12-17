@@ -78,10 +78,10 @@ static const struct gpio_dt_spec mag_ready = GPIO_DT_SPEC_GET(BP_NODE, mag_ready
 
 #define MAG_CREATE_IODEV_AND_CONTEXT_STRUCT(inst) \
 SENSOR_DT_READ_IODEV(iodev_##inst, DT_ALIAS(mag##inst),  \
-                {SENSOR_CHAN_MAGN_X, 0},          \
-                {SENSOR_CHAN_MAGN_Y, 0},          \
-                {SENSOR_CHAN_MAGN_Z, 0},          \
-                {SENSOR_CHAN_MAGN_XYZ, 0});       \
+				{SENSOR_CHAN_MAGN_X, 0},		 \
+				{SENSOR_CHAN_MAGN_Y, 0},		 \
+				{SENSOR_CHAN_MAGN_Z, 0},		 \
+				{SENSOR_CHAN_MAGN_XYZ, 0});		 \
 RTIO_DEFINE(ctx_##inst, 1, 1);
 
 DT_INST_FOREACH_STATUS_OKAY(MAG_CREATE_IODEV_AND_CONTEXT_STRUCT)
@@ -120,36 +120,36 @@ struct rm3100_sensor_ctx {
 	// TODO [ ] Explain this parameter used in mag reading decoding:
 	uint32_t mag_fit;
 	// Following pre-refactor code each sensor gets its own decoder instance:
-        const struct sensor_decoder_api *decoder;
+		const struct sensor_decoder_api *decoder;
 };
 
 // Macro to create array entry based on sensor context struct:
 // Note: the pattern 'mag##inst' must match the form of magnetometer device
-//  node aliases in this app's device tree sources.
+// node aliases in this app's device tree sources.
 
-#define MAG_ADD_SENSOR_TO_TABLE(inst)                 \
-{                                                     \
-	.dev = DEVICE_DT_GET(DT_ALIAS(mag##inst)),    \
-	.status_ok = false,                           \
-	.dt_instance = inst,                          \
+#define MAG_ADD_SENSOR_TO_TABLE(inst)			 \
+{												 \
+	.dev = DEVICE_DT_GET(DT_ALIAS(mag##inst)),   \
+	.status_ok = false,							 \
+	.dt_instance = inst,						 \
 	/* - 0811 - build time warning about "braces around scalar initializer": */ \
-	.reg = DT_PROP(DT_ALIAS(mag##inst), reg),     \
-	.obj_dict_order = 0,                          \
-	.iodev = &iodev_##inst,                       \
-	.rtio_ctx = &ctx_##inst,                      \
-	.readings = { 0 },                            \
-	.mag_data = {                                 \
-		.header = { 0 },                      \
-		.shift = 0,                           \
-		.readings = {                         \
-			{                             \
-				.timestamp_delta = 0, \
-				.values = { 0 },      \
-			},                            \
-		},                                    \
-	},                                            \
-	.mag_fit = 0,                                 \
-	.decoder = &decoder_##inst,                   \
+	.reg = DT_PROP(DT_ALIAS(mag##inst), reg),    \
+	.obj_dict_order = 0,						 \
+	.iodev = &iodev_##inst,						 \
+	.rtio_ctx = &ctx_##inst,					 \
+	.readings = { 0 },							 \
+	.mag_data = {								 \
+		.header = { 0 },						 \
+		.shift = 0,								 \
+		.readings = {							 \
+			{									 \
+				.timestamp_delta = 0,			 \
+				.values = { 0 },				 \
+			},									 \
+		},										 \
+	},											 \
+	.mag_fit = 0,								 \
+	.decoder = &decoder_##inst,					 \
 },
 
 static struct rm3100_sensor_ctx rm3100_ctx[] = {
@@ -166,22 +166,22 @@ static uint32_t mag_idx_fs[ARRAY_SIZE(rm3100_ctx)] = { 0 };
 
 static int gpios_init(void)
 {
-    int ret;
+	int ret;
 
-    ret = gpio_pin_configure_dt(&n_mag_en, GPIO_OUTPUT_INACTIVE | GPIO_ACTIVE_LOW);
-    if (ret) {
-        return ret;
-    }
-    ret = gpio_pin_configure_dt(&n_mag_fault, GPIO_INPUT);
-    if (ret) {
-        return ret;
-    }
-    ret = gpio_pin_configure_dt(&mag_ready, GPIO_INPUT);
-    if (ret) {
-        return ret;
-    }
+	ret = gpio_pin_configure_dt(&n_mag_en, GPIO_OUTPUT_INACTIVE | GPIO_ACTIVE_LOW);
+	if (ret) {
+		return ret;
+	}
+	ret = gpio_pin_configure_dt(&n_mag_fault, GPIO_INPUT);
+	if (ret) {
+		return ret;
+	}
+	ret = gpio_pin_configure_dt(&mag_ready, GPIO_INPUT);
+	if (ret) {
+		return ret;
+	}
 
-    return ret;
+	return ret;
 }
 
 uint32_t num_mags_detected(void)
@@ -208,8 +208,8 @@ static int32_t mag_sensor_summary(void)
 	}
 
 	for (uint32_t i = 0; i < ARRAY_SIZE(rm3100_ctx); i++) {
-		LOG_INF("rm3100 dt instance %d has I2C device address %02X",
-			rm3100_ctx[i].dt_instance, rm3100_ctx[i].reg[0]);
+		LOG_INF("rm3100 dt instance %d has I2C device address %02X, ob_dict_order %d",
+			rm3100_ctx[i].dt_instance, rm3100_ctx[i].reg[0], rm3100_ctx[i].obj_dict_order);
 	}
 
 	return rc;
@@ -262,10 +262,10 @@ static int32_t init_indices_to_mags(void)
 		case 0x20:
 			mag_idx_fs[i] = EC_MAG_0_PZ_1;
 			break;
-		case 0x22:
+		case 0x21:
 			mag_idx_fs[i] = EC_MAG_1_PZ_2;
 			break;
-		case 0x21:
+		case 0x22:
 			mag_idx_fs[i] = EC_MAG_2_MZ_1;
 			break;
 		case 0x23:
@@ -284,7 +284,7 @@ static int32_t init_indices_to_mags(void)
 }
 
 // TODO [ ] Determine whether it makes sense to enable the use of mempool for
-//          this RM3100 magnetometer module:
+//		this RM3100 magnetometer module:
 // RTIO_DEFINE_WITH_MEMPOOL(ez_io, SQ_SZ, CQ_SZ, N, SAMPLE_SIZE, 4);
 
 int init_mag(void)
@@ -328,29 +328,36 @@ int init_mag(void)
 	uint32_t idx = 0;
 	int num_good = 0;
 
-	for (idx = 0; idx < ARRAY_SIZE(rm3100_ctx); idx++) {
-		LOG_INF("Initializing rm3100 %d: %s", idx, rm3100_ctx[idx].dev->name);
-		rc = device_init(rm3100_ctx[idx].dev);
-		if (rc < 0) {
-			LOG_ERR("Error initializing rm3100 device driver: %d", rc);
-			rm3100_ctx[idx].status_ok = false;
-		} else if (check_rm3100_sensor(rm3100_ctx[idx].dev) == NULL) {
-			LOG_ERR("Could not find RM3100 magnetometer, dt instance %u",
-				rm3100_ctx[idx].dt_instance);
-			rc = -ENODEV;
-			rm3100_ctx[idx].status_ok = false;
-		} else {
+	for (int tries = 0; tries < 5; tries++) {
+		for (idx = 0; idx < ARRAY_SIZE(rm3100_ctx); idx++) {
+			if (rm3100_ctx[idx].status_ok) { // already initialized successfully
+				continue;
+			}
+			LOG_INF("Initializing rm3100 %d: %s", idx, rm3100_ctx[idx].dev->name);
+			rc = device_init(rm3100_ctx[idx].dev);
+			if (rc < 0) {
+				LOG_ERR("Error initializing rm3100 device driver: %d", rc);
+				rm3100_ctx[idx].status_ok = false;
+				k_msleep(10);
+				continue;
+			}
+			if (check_rm3100_sensor(rm3100_ctx[idx].dev) == NULL) {
+				LOG_ERR("Could not find RM3100 magnetometer, dt instance %u",
+						rm3100_ctx[idx].dt_instance);
+				rm3100_ctx[idx].status_ok = false;
+				continue;
+			}
 			rm3100_ctx[idx].status_ok = true;
 			LOG_INF("rm3100 %d: %s is GOOD", idx, rm3100_ctx[idx].dev->name);
 			num_good++;
 		}
 	}
-
 	if (num_good) {
 		LOG_INF("Found %d good magnetometers", num_good);
 		rc = 0;
+	} else {
+		rc = -ENODEV;
 	}
-
 	return rc;
 }
 
@@ -432,7 +439,7 @@ static void handle_mag(void *p1, void *p2, void *p3)
 
 	rc = init_mag();
 	if (rc < 0) {
-                return;
+		return;
 	}
 
 	LOG_INF("Starting mag loop");
