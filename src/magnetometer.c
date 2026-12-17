@@ -333,6 +333,9 @@ int init_mag(void)
 			if (rm3100_ctx[idx].status_ok) { // already initialized successfully
 				continue;
 			}
+			//if (idx != 2) {
+			//	continue;
+			//}
 			LOG_INF("Initializing rm3100 %d: %s", idx, rm3100_ctx[idx].dev->name);
 			rc = device_init(rm3100_ctx[idx].dev);
 			if (rc < 0) {

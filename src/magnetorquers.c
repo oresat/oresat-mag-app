@@ -645,7 +645,7 @@ static int set_pwm_output(mt_pwm_phase_data_t *axes)
 	return err;
 }
 
-static int reset_magnetorquer(void)
+static int reset_magnetorquer(bool stby_rst)
 {
 	int err;
 
@@ -655,12 +655,14 @@ static int reset_magnetorquer(void)
 		return err;
 	}
 
-	err = gpio_pin_set_dt(&n_mt_stby_rst, false); // goto low power/reset mode
-	if (err) {
-		LOG_ERR("Error setting n_mt_stby_rst low: %d", err);
-		return err;
+	if (stby_rst) {
+		err = gpio_pin_set_dt(&n_mt_stby_rst, !stby_rst); // goto low power/reset mode
+		if (err) {
+			LOG_ERR("Error setting n_mt_stby_rst low: %d", err);
+			return err;
+		}
 	}
-	k_sleep(K_MSEC(5));
+	k_sleep(K_MSEC(100));
 	err = gpio_pin_set_dt(&mt_en, true);
 	if (err) {
 		LOG_ERR("Error setting mt_en high: %d", err);
@@ -769,7 +771,7 @@ static int init_magnetorquer(void) {
 		return err;
 	}
 
-	err = reset_magnetorquer();
+	err = reset_magnetorquer(true);
 	return err;
 }
 
@@ -827,6 +829,10 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 
 		if (check_magnetorquer_fault()) {
 			// TODO: discuss if we should do something on a magnetorquer hardware fault.
+			err = reset_magnetorquer(false); // disable, wait until Ven goes below Vrelease (5ms), then enable again
+			if (err) {
+				LOG_ERR("Error resetting the magnetorquers.");
+			}
 		}
 
 		print_debug_output();
