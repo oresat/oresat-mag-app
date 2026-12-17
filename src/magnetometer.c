@@ -120,7 +120,7 @@ struct rm3100_sensor_ctx {
 	// TODO [ ] Explain this parameter used in mag reading decoding:
 	uint32_t mag_fit;
 	// Following pre-refactor code each sensor gets its own decoder instance:
-		const struct sensor_decoder_api *decoder;
+	const struct sensor_decoder_api *decoder;
 };
 
 // Macro to create array entry based on sensor context struct:
@@ -473,12 +473,40 @@ static void handle_mag(void *p1, void *p2, void *p3)
 
 				// Assure frame iterator points to start of encoded readings:
 				rm3100_ctx[idx].mag_fit = 0;
-				LOG_DBG("Decoding mag '%s' into plus Z mag 1",
+
+				uint16_t frame_count = 0;
+				size_t base_size = 0;
+				size_t frame_size = 0;
+
+				rc = rm3100_ctx[idx].decoder->get_frame_count(rm3100_ctx[idx].readings,
+						(struct sensor_chan_spec) {SENSOR_CHAN_MAGN_XYZ, 0},
+						&frame_count);
+				if (rc) {
+					LOG_ERR("Error getting frame count: %d", rc);
+				}
+				rc = rm3100_ctx[idx].decoder->get_size_info((struct sensor_chan_spec) { SENSOR_CHAN_MAGN_XYZ, 0 },
+															&base_size, &frame_size);
+				if (rc) {
+					LOG_ERR("Error getting size info: %d", rc);
+				}
+				LOG_DBG("Frame count: %u, base_size: %zd, frame_size: %zd", frame_count, base_size, frame_size);
+
+				LOG_DBG("Decoding mag '%s'",
 					rm3100_ctx[idx].dev->name);
-				rm3100_ctx[idx].decoder->decode(rm3100_ctx[idx].readings,
+				rc = rm3100_ctx[idx].decoder->decode(rm3100_ctx[idx].readings,
 						(struct sensor_chan_spec) {SENSOR_CHAN_MAGN_XYZ, 0},
 						&rm3100_ctx[idx].mag_fit, 1,
 						&rm3100_ctx[idx].mag_data);
+				if (rc < 0) {
+					LOG_ERR("Error decoding frame: %d", rc);
+				} else if (rc == 0) {
+					LOG_WRN("No frames decoded");
+				} else {
+					LOG_DBG("Value: (%d, %d, %d)",
+							rm3100_ctx[idx].mag_data.readings[0].x,
+							rm3100_ctx[idx].mag_data.readings[0].y,
+							rm3100_ctx[idx].mag_data.readings[0].z);
+				}
 			}
 		}
 
