@@ -54,7 +54,7 @@ LOG_MODULE_REGISTER(magnetorquers, CONFIG_MAG_TQ_LOG_LEVEL);
 #if (DT_NODE_HAS_PROP(ZEPHYR_USER_NODE, r58_ohms))
 #define R1_OHMS DT_PROP(ZEPHYR_USER_NODE, r58_ohms)
 #else
-#define R1_OHMS 237			// R58 should have been 23.7K -- NOTE: might be defined below based on device tree
+#define R1_OHMS 237			// R58 should have been 23.7K -- NOTE: might be defined above based on device tree
 #endif
 #define R2_OHMS 1000			// R59
 #define R_SENSE_TOTAL (2 * ISENSE_R_OHMS)	// shown in schematic, a second ISENSE_R_OHMS is in series from the op amp - input to ground
