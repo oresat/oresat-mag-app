@@ -104,10 +104,14 @@ int init_mt_gpios(void)
 	}
 	gm_initialized = true;
 
-	err = gpio_pin_set_dt(&mt_en, false); // disable the STSPIN250s
+	err = gpio_pin_configure_dt(&mt_en, GPIO_OUTPUT_INACTIVE);
 	if (err) {
-		LOG_ERR("Error setting mt_en low: %d", err);
-		return err;
+		LOG_ERR("Error configuring MT_EN as an output: %d", err);
+	}
+	ret = gpio_pin_set_dt(&mt_en, false); // disable the STSPIN250s
+	if (ret) {
+		LOG_ERR("Error setting mt_en low: %d", ret);
+		err = ret;
 	}
 	ret = gpio_pin_configure_dt(&n_mt_en_fault, GPIO_INPUT);
 	if (ret) {
