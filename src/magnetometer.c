@@ -308,7 +308,7 @@ static void handle_mag(void *p1, void *p2, void *p3)
 			}
 
 			LOG_DBG("Decoding mag 1 into plus Z mag 2");
-			decoder_b->decode(buf, (struct sensor_chan_spec) {SENSOR_CHAN_MAGN_XYZ, 0},
+			decoder_b->decode(buf_b, (struct sensor_chan_spec) {SENSOR_CHAN_MAGN_XYZ, 0},
 											&mag_fit_b, 1, &mag_data[EC_MAG_1_PZ_2]);
 		}
 #endif
