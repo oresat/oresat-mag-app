@@ -329,6 +329,7 @@ int init_mag(void)
 	int num_good = 0;
 
 	for (idx = 0; idx < ARRAY_SIZE(rm3100_ctx); idx++) {
+		LOG_INF("Initializing rm3100 %d: %s", idx, rm3100_ctx[idx].dev->name);
 		rc = device_init(rm3100_ctx[idx].dev);
 		if (rc < 0) {
 			LOG_ERR("Error initializing rm3100 device driver: %d", rc);
@@ -340,6 +341,7 @@ int init_mag(void)
 			rm3100_ctx[idx].status_ok = false;
 		} else {
 			rm3100_ctx[idx].status_ok = true;
+			LOG_INF("rm3100 %d: %s is GOOD", idx, rm3100_ctx[idx].dev->name);
 			num_good++;
 		}
 	}

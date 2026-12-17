@@ -48,6 +48,8 @@
 		i2c-0 = &flexcomm0_lpi2c0;
 		mag0 = &rm3100a;
 		mag1 = &rm3100b;
+		mag2 = &rm3100c;
+		mag3 = &rm3100d;
 		pwm0 = &flexpwm1_pwm0;
 		pwm1 = &flexpwm1_pwm1;
 	};
