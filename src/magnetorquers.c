@@ -54,24 +54,24 @@ LOG_MODULE_REGISTER(magnetorquers, CONFIG_MAG_TQ_LOG_LEVEL);
 #if (DT_NODE_HAS_PROP(ZEPHYR_USER_NODE, r58_ohms))
 #define R1_OHMS DT_PROP(ZEPHYR_USER_NODE, r58_ohms)
 #else
-#define R1_OHMS 237								// R58 should have been 23.7K -- NOTE: might be defined below based on device tree
+#define R1_OHMS 237			// R58 should have been 23.7K -- NOTE: might be defined below based on device tree
 #endif
-#define R2_OHMS 1000							// R59
-#define R_SENSE_TOTAL (2 * ISENSE_R_OHMS)		// shown in schematic, a second ISENSE_R_OHMS is in series from the op amp - input to ground
-#define MAGNETORQUER_CURRENT_LIMIT_A 2.0f		// specified in schematic
+#define R2_OHMS 1000			// R59
+#define R_SENSE_TOTAL (2 * ISENSE_R_OHMS)	// shown in schematic, a second ISENSE_R_OHMS is in series from the op amp - input to ground
+#define MAGNETORQUER_CURRENT_LIMIT_A 2.0f	// specified in schematic
 
-#define VREF (MAGNETORQUER_CURRENT_LIMIT_A * R_SENSE_TOTAL)				// input to STSPIN250; with a total of 0.060 ohm sense resistance = ISENSE_R_OHMS * 2, this limits output current to 2A
-#define VOUT ((VREF * (R1_OHMS + R2_OHMS)) / R2_OHMS)					// calculate needed input V to voltage divider to get out desired Vref
+#define VREF (MAGNETORQUER_CURRENT_LIMIT_A * R_SENSE_TOTAL)	// input to STSPIN250; with a total of 0.060 ohm sense resistance = ISENSE_R_OHMS * 2, this limits output current to 2A
+#define VOUT ((VREF * (R1_OHMS + R2_OHMS)) / R2_OHMS)		// calculate needed input V to voltage divider to get out desired Vref
 #define MT_ILIM_DAC_VALUE ((uint32_t)((VOUT * DAC_RANGE) / DAC_VREF))	// convert that to a raw DAC value
 
 #define MAX_PWM_DUTY_CYCLE_X 10000
 #define MAX_PWM_DUTY_CYCLE_Y 10000
 #define MAX_PWM_DUTY_CYCLE_Z 10000
 
-#define OPERATING_VBUSP_MV 8200					// set Kff so that we get maximum possible current at 100% duty cycle for mid-point of battery voltage
-#define R_X_MT 15.5								// DC resistance of X axis magnetorquer
-#define R_Y_MT 15.5								// DC resistance of Y axis magnetorquer
-#define R_Z_MT 60.0								// DC resistance of Z axis magnetorquer
+#define OPERATING_VBUSP_MV 8200		// set Kff so that we get maximum possible current at 100% duty cycle for mid-point of battery voltage
+#define R_X_MT 15.5			// DC resistance of X axis magnetorquer
+#define R_Y_MT 15.5			// DC resistance of Y axis magnetorquer
+#define R_Z_MT 60.0			// DC resistance of Z axis magnetorquer
 
 static const int32_t max_i_ua[] = {
 	(int32_t)((OPERATING_VBUSP_MV * 1000) / R_X_MT),
@@ -161,6 +161,8 @@ static char *axis_names[] = {
 };
 
 static int32_t control_current(const int32_t target_uA, int axis);
+
+static uint32_t num_mags_fs = 0;
 
 /**************************************************/
 
@@ -451,7 +453,7 @@ static int get_mag_readings(three_axis_data *axes)
 	int32_t my;
 	int32_t mz;
 
-	for (i = 0; i < NUM_MAGS; i++) {
+	for (i = 0; i < num_mags_fs; i++) {
 		int ret = get_mag_reading(i, &mx, &my, &mz); // get readings in milligauss
 		if (ret) {
 			err = ret; // be sure to report any errors, even just 1
@@ -676,6 +678,9 @@ static int reset_magnetorquer(void)
 
 static int init_magnetorquer(void) {
 	int err;
+
+	// num_mags_detected(&num_mags_fs);
+	num_mags_fs = num_mags_detected();
 
 	init_windowed_average(&g_adcs_data.mt_pwm_data[0].ofs_mv_store,
 						  g_adcs_data.mt_pwm_data[0].ofs_mv_buffer, HIST_LEN, "adcx");
