@@ -155,10 +155,13 @@ static void init_adc_info(void)
 
 		padi++;
 	}
-	if (adc_index == 3) {
+	if (adc_index >= 3) { // swap x, y, z so they are in proper order
 		log_to_phys[0] = 2;
 		log_to_phys[1] = 1;
 		log_to_phys[2] = 0;
+	}
+	if (adc_index == 4) { // this board has another adc channel, so leave 4th in same place
+		log_to_phys[3] = 3;
 	}
 	for (i = 0; i < adc_index; i++) {
 		int phys = log_to_phys[i];
