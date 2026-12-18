@@ -87,15 +87,15 @@ static const float Kff[] = {
 
 // proportional constants per axis
 static const float Kp[] = {
-	0.95,
-	0.95,
+	0.65,
+	0.65,
 	0.3
 };
 
 // integral constants per axis
 static const float Ki[] = {
-	0.05,
-	0.05,
+	0.03,
+	0.03,
 	0.05
 };
 
@@ -896,6 +896,8 @@ static void reset_ramp_mode(void)
 	set_pwm_output(g_adcs_data.mt_pwm_data);
 }
 
+#define SLOW_ITERATION_PERIOD_MS 2000
+
 static int handle_magnetorquer(void *p1, void *p2, void *p3)
 {
 	// We don't need these functions in shell mode.
@@ -914,6 +916,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 	bool tlr_printed = false;
 	bool print_loop = true;
 	mt_pwm_phase_data_t *axis_data = g_adcs_data.mt_pwm_data;
+	int32_t period = ITERATION_PERIOD_MS;
 
 	k_thread_name_set(magtqr_id, "magtqr_thread");
 
@@ -932,6 +935,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 	while (true) {
 		switch (mt_test_mode) {
 		case TM_OFF:
+			period = ITERATION_PERIOD_MS;
 			if (t_mt_loop > 0) {
 				t_mt_loop = 0; // terminate running loop ramp
 				reset_ramp_mode();
@@ -941,6 +945,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 			}
 			break;
 		case TM_ADC:
+			period = SLOW_ITERATION_PERIOD_MS; // run slower so logging is not so huge and easier to follow
 			err = acquire_adc_readings();
 			if (err) {
 				return 0;
@@ -954,6 +959,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 			}
 			break;
 		case TM_CURRENT:
+			period = SLOW_ITERATION_PERIOD_MS; // run slower so logging is not so huge and easier to follow
 			err = get_current_readings(axis_data);
 			if (err) {
 				LOG_WRN("One or more ADC channels read in error: %d", err);
@@ -969,6 +975,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 					axis_data[2].feedback_measurement_uA / 1000.0);
 			break;
 		case TM_LOOP_RAMP:
+			period = ITERATION_PERIOD_MS;
 			/*
 			 * Every loop update interval, increment current axis target uA by step size.
 			 * If incremented beyond the limit, start over at 0.
@@ -994,6 +1001,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 			}
 			// fall through
 		case TM_LOOP:
+			period = ITERATION_PERIOD_MS;
 			err = get_current_readings(axis_data);
 			if (err) {
 				LOG_WRN("One or more ADC channels read in error: %d", err);
@@ -1020,7 +1028,7 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 		handle_can_open_data();
 
 		t_now = k_uptime_get();
-		int32_t t_sleep = (int32_t)(ITERATION_PERIOD_MS - (t_now - t_last));
+		int32_t t_sleep = (int32_t)(period - (t_now - t_last));
 
 		if (t_sleep <= 0) {
 			t_sleep = 1;
