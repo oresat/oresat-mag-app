@@ -456,12 +456,10 @@ static int get_mag_readings(three_axis_data *axes)
 		if (ret) {
 			err = ret; // be sure to report any errors, even just 1
 		}
-		// correct the orientation to be in the spacecraft frame of reference,
-		// not the sensor IC frame of reference
-		// Report X = sensor Y
-		// Report Y = -sensor X
-		axes[i].x = my;
-		axes[i].y = -mx;
+		// If the sensor IC frame is rotated relative to
+		// the spacecraft frame of reference for every sensor, change it here.
+		axes[i].x = mx;
+		axes[i].y = my;
 		axes[i].z = mz;
 	}
 
@@ -923,7 +921,6 @@ static int handle_magnetorquer(void *p1, void *p2, void *p3)
 	LOG_INF("Starting MAGNETORQUER thread");
 
 	init_magnetorquer();
-
 	set_pwm_phase(0, pwm_pct[0] < 0);
 	set_pwm_phase(1, pwm_pct[1] < 0);
 	set_pwm_phase(2, pwm_pct[2] < 0);
