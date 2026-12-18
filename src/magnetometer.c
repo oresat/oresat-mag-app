@@ -43,7 +43,7 @@ K_MUTEX_DEFINE(mag_data_mtx);
 #define READINGS_BUFFER_SIZE 256
 
 #define MAG_STARTUP_DELAY 750
-#define RM3100_DEMO_SLEEP_TIME_MS 1000
+#define RM3100_ITERATION_PERIOD_MS 100
 
 #define MAG_GET_READING_TIMEOUT_MS 1000
 
@@ -513,7 +513,7 @@ static void handle_mag(void *p1, void *p2, void *p3)
 			}
 		}
 
-		k_msleep(RM3100_DEMO_SLEEP_TIME_MS);
+		k_msleep(RM3100_ITERATION_PERIOD_MS);
 		loop_count++;
 	}
 }
