@@ -14,6 +14,7 @@
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/sensor_data_types.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/i2c.h>
 #include <zephyr/rtio/rtio.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/logging/log_ctrl.h>
@@ -364,6 +365,95 @@ int init_mag(void)
 	return rc;
 }
 
+int do_mag_BIST(void)
+{
+	const struct device *i2c = DEVICE_DT_GET(DT_NODELABEL(flexcomm0_lpi2c0));
+	uint32_t i2c_addr = 0;
+	int rc = 0;
+	int ret = 0;
+	uint8_t buf[1];
+
+#define RM3100_REG_POLL 0x00
+#define RM3100_REG_CMM  0x01
+#define RM3100_REG_BIST 0x33
+#define RM3100_REG_STAT 0x34
+/*
+	i2c write_byte <dev> 0x21 0x01 0x00 stops CMM, which would otherwise make POLL be ignored.
+	i2c write_byte <dev> 0x21 0x33 0x8F sets STE with the longest timeout and 4 LR periods.
+	i2c write_byte <dev> 0x21 0x00 0x70 POLLs X, Y and Z.
+	Wait a moment, then i2c read_byte <dev> 0x21 0x33. Bit 7 = STE; bits 6, 5, 4 = ZOK, YOK, XOK.
+	Restore: i2c write_byte <dev> 0x21 0x33 0x00, then 0x01 0x71 (or reboot).
+	
+	TODO: remove unnecessary k_msleep() calls.
+*/
+	LOG_INF("Begin magnetometer self tests...");
+	for (uint32_t i = 0; i < ARRAY_SIZE(rm3100_ctx); i++) {
+		i2c_addr = rm3100_ctx[i].reg[0];
+		LOG_INF("Testing %s at I2C addr 0x%02x...", rm3100_ctx[i].dev->name, i2c_addr);
+		rc = i2c_reg_write_byte(i2c, i2c_addr, RM3100_REG_CMM, 0); // stop continuous mode measurements
+		if (rc) {
+			LOG_ERR("Error writing CCM: %d", rc);
+		}
+		k_msleep(50); // wait for test to finish
+		rc = i2c_reg_write_byte(i2c, i2c_addr, RM3100_REG_BIST, 0x8F); // start self test, longest timeout, 4 LR periods
+		if (rc) {
+			LOG_ERR("Error writing BIST: %d", rc);
+		}
+		k_msleep(50); // wait for test to finish
+		rc = i2c_reg_write_byte(i2c, i2c_addr, RM3100_REG_POLL, 0x70); // poll the results of the self test
+		if (rc) {
+			LOG_ERR("Error writing POLL: %d", rc);
+		}
+		k_msleep(50); // wait for test to finish
+		rc = i2c_reg_read_byte(i2c, i2c_addr, RM3100_REG_BIST, buf);
+		if (rc) {
+			LOG_ERR("Error reading BIST: %d", rc);
+		}
+		LOG_ERR("BIST = 0x%02x", buf[0]);
+		if (buf[0] & 0x80) { // self test was run
+			LOG_INF("--> STE set as expected");
+		} else {
+			LOG_ERR("--> Unexpected STE value");
+		}
+		if (buf[0] & 0x10) { // XOK
+			LOG_INF("--> X axis is OK");
+		} else {
+			LOG_ERR("--> X axis is BAD");
+		}
+		if (buf[0] & 0x20) { // YOK
+			LOG_INF("--> Y axis is OK");
+		} else {
+			LOG_ERR("--> Y axis is BAD");
+		}
+		if (buf[0] & 0x40) { // ZOK
+			LOG_INF("--> Z axis is OK");
+		} else {
+			LOG_ERR("--> Z axis is BAD");
+		}
+		if ((buf[0] & 0xF0) != 0xF0) { // all bits in the upper nibble must be 1 for a PASS
+			ret = -EFAULT;
+		}
+		k_msleep(50); // wait for test to finish
+		rc = i2c_reg_write_byte(i2c, i2c_addr, RM3100_REG_POLL, 0x00); // return to normal state
+		if (rc) {
+			LOG_ERR("Error writing POLL: %d", rc);
+		}
+		k_msleep(50); // wait for test to finish
+		rc = i2c_reg_write_byte(i2c, i2c_addr, RM3100_REG_BIST, 0x00); // stop self test
+		if (rc) {
+			LOG_ERR("Error writing BIST: %d", rc);
+		}
+		k_msleep(50); // wait for test to finish
+		rc = i2c_reg_write_byte(i2c, i2c_addr, RM3100_REG_CMM, 0x71); // resume measurements
+		if (rc) {
+			LOG_ERR("Error writing CCM: %d", rc);
+		}
+		k_msleep(50); // wait for test to finish
+	}
+	LOG_INF("Done with self tests.");
+	return ret;
+}
+
 int get_mag_reading(int mag_num, int32_t *x, int32_t *y, int32_t *z)
 {
 	if (mag_num >= ARRAY_SIZE(rm3100_ctx)) {
@@ -445,6 +535,11 @@ static void handle_mag(void *p1, void *p2, void *p3)
 		return;
 	}
 
+	// test the magnetometers
+	rc = do_mag_BIST();
+	if (rc) {
+		LOG_ERR("Self tests failed.");
+	}
 	LOG_INF("Starting mag loop");
 
 	while (true) {
