@@ -223,7 +223,7 @@ int init_adc(void)
 			#endif
 		}
 
-		for (int k = 0; k < padi->num_vrefs; padi++) {
+		for (int k = 0; k < padi->num_vrefs; k++) {
 			if ((padi->vrefs_mv[k] == 0) && (padi->config->reference == ADC_REF_INTERNAL)) {
 				padi->vrefs_mv[k] = adc_ref_internal(adc);
 			}
